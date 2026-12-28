@@ -9,12 +9,13 @@ import { Market } from './pages/Market'
 import { Evolution } from './pages/Evolution'
 import { SeasonPage } from './pages/SeasonPage'
 import { Guide } from './pages/Guide'
+import { Assistant } from './pages/Assistant'
 import { ConfirmHost } from './components/confirm'
 import { startCloud } from './cloud'
 
 const PAGES = [
   ['painel', 'Painel'], ['elenco', 'Elenco'], ['posicoes', 'Posições'], ['mercado', 'Mercado'],
-  ['evolucao', 'Evolução'], ['temporada', 'Temporada'], ['guia', 'Guia do FC 27'],
+  ['evolucao', 'Evolução'], ['auxiliar', 'Auxiliar com IA'], ['temporada', 'Temporada'], ['guia', 'Guia do FC 27'],
 ] as const
 export type PageId = (typeof PAGES)[number][0]
 
@@ -75,6 +76,7 @@ export function App() {
           {page === 'posicoes' && <PositionsPage season={season} analysis={analysis} />}
           {page === 'mercado' && <Market career={career} season={season} analysis={analysis} />}
           {page === 'evolucao' && <Evolution career={career} season={season} />}
+          {page === 'auxiliar' && <Assistant career={career} season={season} analysis={analysis} />}
           {page === 'temporada' && <SeasonPage career={career} season={season} />}
           {page === 'guia' && <Guide />}
         </div>

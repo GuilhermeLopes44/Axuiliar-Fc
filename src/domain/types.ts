@@ -118,6 +118,8 @@ export interface Season {
   transfers: Transfer[]
   targets: Target[]
   notes?: string
+  /** Última leitura escrita pela IA para esta temporada. */
+  aiReport?: { text: string; at: string }
 }
 
 export interface Career {

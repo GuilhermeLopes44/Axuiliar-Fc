@@ -33,6 +33,16 @@ Os títulos são reconhecidos em português ou inglês; `public/modelo-elenco.cs
 
 Jogadores com o mesmo nome em temporadas diferentes são tratados como a mesma pessoa, o que alimenta a tela Evolução.
 
+## Auxiliar com IA
+
+Aberto dentro do Claude, o app usa o próprio Claude pela conta de quem está usando, sem chave de API nem servidor:
+
+- **Leitura do elenco**: diagnóstico, pontos fracos, onde reforçar, quem sai, promessas e próximos passos, escritos a partir dos dados da temporada e da evolução da carreira. Fica guardada junto com a temporada.
+- **Perguntas**: conversa livre sobre o elenco ("quem eu vendo?", "monte um plano para a janela").
+- **Importação por imagem**: prints da tela de elenco do jogo viram uma tabela para conferir e importar; texto bagunçado também.
+
+Fora do Claude (por exemplo em `npm run dev`) esses recursos ficam escondidos e o resto do app funciona igual. O código está em `src/ai.ts` e `src/pages/Assistant.tsx`.
+
 ## Carreiras guardadas no repositório
 
 Coloque o `.json` exportado em `public/careers/` e liste-o em `public/careers/index.json`:
