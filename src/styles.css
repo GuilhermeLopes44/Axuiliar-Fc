@@ -1,0 +1,68 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+
+@theme {
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+  --color-chalk: #eef2ee;
+  --color-card: #ffffff;
+  --color-ink: #16201b;
+  --color-mute: #5a6860;
+  --color-line: #d6ddd7;
+  --color-pitch: #1e5e41;
+  --color-pitch-2: #236b4a;
+  --color-club: var(--club, #c8102e);
+  --color-good: #0aac23;
+  --color-warn: #fbb315;
+  --color-serious: #f18a59;
+  --color-crit: #dc3c3d;
+  --color-up: #257de0;
+  --color-down: #dc3c3d;
+}
+
+html { background: var(--color-chalk); color: var(--color-ink); }
+body { font-family: var(--font-sans); font-size: 15px; line-height: 1.45; margin: 0; }
+
+/* Archivo estreita para títulos e números: lembra numeração de camisa sem trocar de família. */
+.narrow { font-stretch: 72%; letter-spacing: 0.005em; }
+.figure { font-stretch: 68%; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+.tnum { font-variant-numeric: tabular-nums; }
+
+h1, h2, h3 { font-stretch: 72%; font-weight: 700; line-height: 1.15; margin: 0; }
+h1 { font-size: 1.9rem; }
+h2 { font-size: 1.25rem; }
+h3 { font-size: 1.02rem; }
+
+:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; border-radius: 4px; }
+
+@layer components {
+.input {
+  width: 100%; background: #fff; border: 1px solid var(--color-line); border-radius: 6px;
+  padding: 0.42rem 0.6rem; font: inherit; color: inherit; min-height: 2.25rem;
+}
+.input:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 0; }
+textarea.input { min-height: 5rem; resize: vertical; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; cursor: pointer;
+  border: 1px solid var(--color-line); background: #fff; color: var(--color-ink); border-radius: 6px;
+  padding: 0.42rem 0.85rem; font: inherit; font-weight: 600; min-height: 2.25rem; white-space: nowrap;
+}
+.btn:hover { border-color: var(--color-ink); }
+.btn-primary { background: var(--color-ink); border-color: var(--color-ink); color: #fff; }
+.btn-primary:hover { background: #24332b; }
+.btn-ghost { border-color: transparent; background: transparent; }
+.btn-danger { color: #b3261e; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.card { background: var(--color-card); border: 1px solid var(--color-line); border-radius: 10px; }
+
+table.grid-table { width: 100%; border-collapse: collapse; }
+.grid-table th { text-align: left; font-weight: 600; color: var(--color-mute); font-size: 0.82rem; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--color-line); white-space: nowrap; }
+.grid-table td { padding: 0.5rem 0.6rem; border-bottom: 1px solid #e8ece8; vertical-align: middle; }
+.grid-table tbody tr:last-child td { border-bottom: 0; }
+.grid-table tbody tr:hover { background: #f6f8f6; }
+.grid-table th.num, .grid-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.grid-table th button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+}
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
