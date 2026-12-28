@@ -1,60 +1,129 @@
 # Auxiliar FC
 
-Auxiliar técnico para o modo carreira do EA SPORTS FC. Você cadastra o elenco de cada temporada e o app mostra:
+Plataforma para acompanhar, gerenciar e analisar modos carreira do EA SPORTS FC: várias carreiras, cada uma
+com seus clubes, treinadores e temporadas. Roda inteira no navegador, sem servidor.
 
-- **Painel**: melhor XI no campo, saúde de cada posição, onde reforçar primeiro e alertas (contratos, moral, má fase, promessas paradas).
-- **Elenco**: tabela completa, edição jogador a jogador e importação de planilha (cola direto do Excel/Sheets ou abre CSV).
-- **Posições**: titular, reserva e opções de cada posição, com o motivo de cada ponto perdido.
-- **Mercado**: prioridades de contratação com o perfil a buscar, quem renovar, vender, emprestar ou dar minutos, alvos observados e negócios da temporada.
-- **Evolução**: comparação entre temporadas (quem subiu, caiu, chegou e saiu) e a carreira em números.
-- **Temporada**: resultados, verbas, objetivos e virada de temporada levando o elenco.
-- **Guia do FC 27**: o que mudou no modo carreira e como o app considera cada mecânica.
-
-Serve para qualquer clube e para várias carreiras ao mesmo tempo. Os dados ficam no navegador; cada carreira pode ser exportada e reaberta como arquivo `.json`.
+O acervo **The Red Archive** (Manchester United, 2026/27 e 2027/28) acompanha a plataforma como um arquivo de
+dados em `public/careers/`. Nenhum clube está fixado no código: o Manchester United é só mais uma carreira.
 
 ## Rodar
 
 ```bash
 npm install
-npm run dev      # abre em http://localhost:5173
-npm test         # testes do motor de análise
-npm run build    # gera a pasta dist/ (site estático, hospeda em qualquer lugar)
+npm run dev        # http://localhost:5173
+npm test           # 69 testes de integridade, importação e planejador
+npm run build      # typecheck + pacote em dist/
 ```
 
-## Importar o elenco
+## Módulos
 
-Em **Elenco → Importar planilha**, cole as células com a linha de títulos. Só `Nome` e `GER` são obrigatórios.
-Os títulos são reconhecidos em português ou inglês; `public/modelo-elenco.csv` traz todas as colunas aceitas.
+| Rota | Módulo | O que faz |
+|---|---|---|
+| `#carreiras` | Central de carreiras | Criar, abrir, editar e excluir carreiras; abrir temporada (com troca de clube ou treinador e cópia do elenco); objetivos e títulos |
+| `#painel` | Painel executivo | Indicadores da temporada, V/E/D, aproveitamento, campanha por competição, evolução na liga, comparação com a temporada anterior, destaques |
+| `#elenco` | Central do elenco | Elenco com overall e potencial, rankings, evolução entre temporadas, lesões; perfil em `#elenco/<jogador_id>` |
+| `#competicoes` | Competições | Campanhas, classificação, confrontos eliminatórios, artilharia e assistências, histórico de títulos |
+| `#partidas` | Central de partidas | Lista com filtros; partida em `#partidas/<partida_id>` com lances, escalação, notas e estatísticas |
+| `#mercado` | Mercado | Compras, vendas e empréstimos, histórico financeiro, avaliação das contratações, evolução do elenco |
+| `#inteligencia` | Inteligência esportiva | Recomendações por regra, comparação de jogadores, eficiência, dependência, planejador do onze, analista de IA |
+| `#museu` | Museu e história | Troféus, recordes, jogadores históricos, retrospectivas, linha do tempo |
+| `#dados` | Central de dados | Importar, exportar, navegar e editar as tabelas, validação, auditoria, backup e restauração |
 
-- Posições: siglas do jogo separadas por espaço, vírgula ou barra (`MEI MC`, `ST/LW`). A primeira é a principal.
-- Dinheiro: `45M`, `45,5 mi`, `120K`, `1.200.000`.
-- Potencial em faixa: `82-90`.
-- Situação: `Elenco`, `Base`, `Emprestado` (para nós) ou `Emprestado fora`.
+## Arquitetura
 
-Jogadores com o mesmo nome em temporadas diferentes são tratados como a mesma pessoa, o que alimenta a tela Evolução.
+Três camadas, com dependência em um só sentido: `ui → data → domain`.
 
-## Auxiliar com IA
-
-Aberto dentro do Claude, o app usa o próprio Claude pela conta de quem está usando, sem chave de API nem servidor:
-
-- **Leitura do elenco**: diagnóstico, pontos fracos, onde reforçar, quem sai, promessas e próximos passos, escritos a partir dos dados da temporada e da evolução da carreira. Fica guardada junto com a temporada.
-- **Perguntas**: conversa livre sobre o elenco ("quem eu vendo?", "monte um plano para a janela").
-- **Importação por imagem**: prints da tela de elenco do jogo viram uma tabela para conferir e importar; texto bagunçado também.
-
-Fora do Claude (por exemplo em `npm run dev`) esses recursos ficam escondidos e o resto do app funciona igual. O código está em `src/ai.ts` e `src/pages/Assistant.tsx`.
-
-## Carreiras guardadas no repositório
-
-Coloque o `.json` exportado em `public/careers/` e liste-o em `public/careers/index.json`:
-
-```json
-[{ "file": "man-united.json", "name": "Manchester United", "club": "Manchester United", "updatedAt": "2026-12-28" }]
+```
+src/
+  domain/      regras puras, sem React e sem navegador
+    schema.ts        as 22 tabelas: colunas, tipos, chaves, referências
+    model.ts         tipos das linhas, Career, Database
+    integrity.ts     conversão de tipos e verificação do banco
+    analytics.ts     indicadores, rankings, evolução, perfil de jogador, partidas
+    market.ts        negócios, balanço, avaliação de contratações
+    insights.ts      eficiência, dependência, profundidade, recomendações
+    museum.ts        recordes, jogadores históricos, retrospectivas, linha do tempo
+    audit.ts         conciliação campanha × partidas, fontes, preenchimento
+    importPlan.ts    plano de importação (novos, alterados, idênticos, recusados)
+    career.ts        criar carreira, abrir temporada, sugerir IDs, dependentes
+    brief.ts         resumo em texto de uma temporada (contexto da IA)
+    demo.ts          carreira fictícia de teste
+    planner/         melhor onze e saúde das posições
+  data/        persistência e arquivos
+    store.ts         estado (zustand + localStorage), pontos de restauração
+    readers.ts       leitura de CSV, JSON, XLSX, SQLite e ZIP
+    exporters.ts     JSON, CSV em ZIP, XLSX, SQLite, script SQL, backup
+    package.ts       abrir pacotes e backups
+    cloud.ts         sincronização quando aberto como artefato no Claude
+    ai.ts            analista de IA (Claude da própria conta do usuário)
+  ui/          React
+    App.tsx, hooks.ts, theme.ts
+    components/      ui, charts, RecordForm, ImportFlow, Pitch, confirm
+    pages/           uma por módulo
+  tests/       integridade e importação, com o acervo como oráculo
 ```
 
-Ele aparece na tela inicial em "Carreiras do repositório".
+As páginas não calculam estatística: chamam funções do domínio. O domínio não conhece React, `localStorage`
+nem arquivos.
 
-## Estrutura
+## Modelo de dados
 
-- `src/domain/`: regras, sem interface. `lineup.ts` (melhor XI), `analysis.ts` (saúde das posições, prioridades, alertas), `compare.ts` (entre temporadas), `importer.ts` (planilhas).
-- `src/pages/` e `src/components/`: telas em React.
-- `src/store.ts`: estado e gravação no navegador.
+Cada carreira tem seu próprio banco relacional de 22 tabelas, com nomes em português e chaves legíveis
+(`2027-28_PL_26`, `bruno_fernandes`, `EV0001`).
+
+- **Carreira:** `clubes`, `treinadores`, `temporadas`, `objetivos`
+- **Competições:** `competicoes`, `campanhas`, `confrontos`, `classificacao`, `boletins`, `rankings`
+- **Elenco:** `jogadores`, `elenco`, `estatisticas_competicao`, `lesoes`
+- **Partidas:** `partidas`, `escalacoes`, `eventos`, `notas`, `metricas_partida`
+- **Mercado:** `transferencias`
+- **Acervo:** `fontes`, `premios`
+
+Regras que valem em todo o código:
+
+1. **Vazio não é zero.** Dado não registrado é `null`, aparece como "sem registro" e fica fora das somas.
+   Zero só existe quando foi observado.
+2. **Todo fato tem fonte.** `fonte_id` aponta para `fontes`. Placar tem `qualidade_placar`
+   (Registrado, Inferido, Sem placar); prêmio tem `natureza` (ranking do jogo, relato, editorial).
+3. **Save real e teste não se misturam.** `Career.origem` é `save` ou `teste`, com selo em todas as telas.
+4. **IDs não mudam.** Importar reconhece a mesma linha pelo ID; arquivo parcial só altera as colunas que traz.
+
+## Formatos
+
+| Formato | Importa | Exporta |
+|---|---|---|
+| Pacote JSON (`auxiliar-fc/pacote`, versão 2) | sim | sim |
+| Excel (.xlsx, uma aba por tabela) | sim | sim |
+| CSV (um por tabela, `;` ou `,`) e ZIP de CSVs | sim | sim |
+| SQLite (.sqlite, com chaves estrangeiras) | sim | sim |
+| Script SQL | não | sim |
+| Backup completo (`auxiliar-fc/backup`, todas as carreiras) | sim | sim |
+
+A importação tem dois passos: o arquivo vira um plano (o que entra, o que muda, o que é recusado e por quê) e
+só depois é aplicado. Antes de aplicar, substituir, restaurar ou excluir, o estado anterior vira um ponto de
+restauração (os 6 mais recentes, no navegador).
+
+## Testes
+
+`npm test` roda 69 testes:
+
+- **Integridade** (`src/tests/integrity.test.ts`): o acervo carrega com as contagens originais (604 linhas),
+  sem erro de integridade, com IDs e fontes preservados e vazios mantidos como vazios. Os números do PDF de
+  origem servem de oráculo: pontos, aproveitamento, gols por jogo, totais de gestão, títulos e taxas.
+- **Importação** (`src/tests/import.test.ts`): ida e volta idêntica em JSON, CSV, XLSX e SQLite; script SQL
+  sem violação de chave estrangeira; prevenção de duplicatas; linhas inválidas recusadas com motivo; arquivo
+  parcial sem perda de colunas; ciclo de vida da carreira.
+- **Planejador** (`src/domain/planner/planner.test.ts`): posições, melhor onze e análise.
+
+## Limites conhecidos
+
+- O acervo não traz idade nem, para a maioria, overall: o planejador do onze fica indisponível para ele até
+  esses campos serem preenchidos. A plataforma não estima o que falta.
+- O acervo não traz escalações nem datas da maioria das partidas; a ordem dos jogos é a do registro.
+- Pontos de restauração e dados ficam no navegador. O backup em arquivo é a cópia de segurança.
+- A plataforma não usa escudos nem fotos: o clube aparece como monograma na cor escolhida.
+
+## Skills
+
+`.claude/skills/` guarda oito Skills que orientam o trabalho neste repositório: `football-data-architect`,
+`career-mode-manager`, `football-analytics`, `sports-ui-ux`, `dashboard-engineer`, `data-import-export`,
+`football-scouting` e `software-quality`.

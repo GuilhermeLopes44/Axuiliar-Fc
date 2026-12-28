@@ -1,68 +1,153 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/archivo/wdth.css';
 
-@theme {
-  --font-sans: 'Archivo Variable', system-ui, sans-serif;
-  --color-chalk: #eef2ee;
-  --color-card: #ffffff;
-  --color-ink: #16201b;
-  --color-mute: #5a6860;
-  --color-line: #d6ddd7;
-  --color-pitch: #1e5e41;
-  --color-pitch-2: #236b4a;
-  --color-club: var(--club, #c8102e);
-  --color-good: #0aac23;
-  --color-warn: #fbb315;
-  --color-serious: #f18a59;
-  --color-crit: #dc3c3d;
-  --color-up: #257de0;
-  --color-down: #dc3c3d;
+/* Identidade: noite de jogo. Superfícies escuras que puxam de leve para a cor do clube aberto,
+   uma única família (Archivo) usada em três larguras, e um destaque que é a própria cor do clube
+   clareada até ler bem no escuro. As variáveis --club, --accent e --accent-ink vêm de src/ui/theme.ts. */
+:root {
+  --club: #3d6fd6;
+  --accent: #7ea6f4;
+  --accent-ink: #0b0d10;
+  --line: rgb(255 255 255 / 0.09);
+  --line-strong: rgb(255 255 255 / 0.18);
+  --text: #eceff2;
+  --muted: #a0a8b2;
+  --faint: #838c97;
+  --win: #2fb457;
+  --draw: #8d96a0;
+  --loss: #e5534b;
+  --warn: #f2b233;
+  --info: #58a6ff;
+  color-scheme: dark;
+}
+/* As superfícies dependem de --club, então são recalculadas no elemento que recebe a cor do clube (.theme). */
+:root, .theme {
+  --bg: color-mix(in oklab, var(--club) 5%, #0b0e11);
+  --surface: color-mix(in oklab, var(--club) 6%, #13171c);
+  --raised: color-mix(in oklab, var(--club) 8%, #1b2027);
 }
 
-html { background: var(--color-chalk); color: var(--color-ink); }
-body { font-family: var(--font-sans); font-size: 15px; line-height: 1.45; margin: 0; }
+@theme inline {
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-club: var(--club);
+  --color-win: var(--win);
+  --color-draw: var(--draw);
+  --color-loss: var(--loss);
+  --color-warn: var(--warn);
+  --color-info: var(--info);
+}
 
-/* Archivo estreita para títulos e números: lembra numeração de camisa sem trocar de família. */
-.narrow { font-stretch: 72%; letter-spacing: 0.005em; }
-.figure { font-stretch: 68%; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+html { background: var(--bg); color: var(--text); }
+body { font-family: var(--font-sans); font-size: 15px; line-height: 1.5; margin: 0; -webkit-font-smoothing: antialiased; }
+
+/* Três larguras da mesma família: larga para títulos e números de destaque, estreita para tabelas densas. */
+@layer base {
+h1, h2, h3, .wide { font-stretch: 112%; font-weight: 700; line-height: 1.15; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(1.45rem, 1.1rem + 1.4vw, 2rem); font-weight: 800; }
+h2 { font-size: 1.12rem; }
+h3 { font-size: 0.98rem; }
+.narrow { font-stretch: 78%; }
+.figure { font-stretch: 118%; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -0.02em; }
 .tnum { font-variant-numeric: tabular-nums; }
+p { margin: 0; }
+a { color: inherit; }
 
-h1, h2, h3 { font-stretch: 72%; font-weight: 700; line-height: 1.15; margin: 0; }
-h1 { font-size: 1.9rem; }
-h2 { font-size: 1.25rem; }
-h3 { font-size: 1.02rem; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+::selection { background: color-mix(in oklab, var(--accent) 40%, transparent); }
+* { scrollbar-color: var(--line-strong) transparent; }
 
-:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+}
 
 @layer components {
 .input {
-  width: 100%; background: #fff; border: 1px solid var(--color-line); border-radius: 6px;
-  padding: 0.42rem 0.6rem; font: inherit; color: inherit; min-height: 2.25rem;
+  width: 100%; background: var(--bg); border: 1px solid var(--line-strong); border-radius: 8px;
+  padding: 0.45rem 0.65rem; font: inherit; color: inherit; min-height: 2.5rem;
 }
-.input:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 0; }
+.input:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+.input::placeholder { color: var(--faint); }
+.input:disabled { opacity: 0.55; }
 textarea.input { min-height: 5rem; resize: vertical; }
+select.input { appearance: none; padding-right: 1.9rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23a0a8b2' stroke-width='1.6'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.65rem center; }
 
 .btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; cursor: pointer;
-  border: 1px solid var(--color-line); background: #fff; color: var(--color-ink); border-radius: 6px;
-  padding: 0.42rem 0.85rem; font: inherit; font-weight: 600; min-height: 2.25rem; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; cursor: pointer;
+  border: 1px solid var(--line-strong); background: var(--raised); color: var(--text); border-radius: 8px;
+  padding: 0.45rem 0.9rem; font: inherit; font-weight: 600; min-height: 2.5rem; white-space: nowrap; text-decoration: none;
+  transition: border-color 0.12s, background 0.12s;
 }
-.btn:hover { border-color: var(--color-ink); }
-.btn-primary { background: var(--color-ink); border-color: var(--color-ink); color: #fff; }
-.btn-primary:hover { background: #24332b; }
+.btn:hover { border-color: var(--accent); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover { background: color-mix(in oklab, var(--accent) 86%, white); }
 .btn-ghost { border-color: transparent; background: transparent; }
-.btn-danger { color: #b3261e; }
+.btn-ghost:hover { background: var(--raised); border-color: transparent; }
+.btn-danger { color: var(--loss); }
+.btn-danger:hover { border-color: var(--loss); }
+.btn-sm { min-height: 2rem; padding: 0.2rem 0.65rem; font-size: 0.86rem; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-.card { background: var(--color-card); border: 1px solid var(--color-line); border-radius: 10px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.card-pad { padding: 1.1rem 1.15rem; }
 
-table.grid-table { width: 100%; border-collapse: collapse; }
-.grid-table th { text-align: left; font-weight: 600; color: var(--color-mute); font-size: 0.82rem; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--color-line); white-space: nowrap; }
-.grid-table td { padding: 0.5rem 0.6rem; border-bottom: 1px solid #e8ece8; vertical-align: middle; }
-.grid-table tbody tr:last-child td { border-bottom: 0; }
-.grid-table tbody tr:hover { background: #f6f8f6; }
-.grid-table th.num, .grid-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
-.grid-table th button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.link { color: var(--text); text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--accent) 70%, transparent); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+.link:hover { color: var(--accent); }
+
+/* Tabela densa: cabeçalho em Archivo estreita, números alinhados. */
+.tbl { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.tbl th { text-align: left; font-weight: 600; color: var(--muted); font-size: 0.8rem; font-stretch: 82%; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
+.tbl td { padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.tbl tbody th { border-bottom: 1px solid var(--line); color: var(--text); font-size: inherit; font-stretch: normal; font-weight: 600; white-space: normal; }
+.tbl tr:last-child td, .tbl tbody tr:last-child th { border-bottom: 0; }
+.tbl tbody tr:hover td { background: color-mix(in oklab, var(--accent) 5%, transparent); }
+.tbl .num { text-align: right; font-variant-numeric: tabular-nums; }
+.tbl th button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 0.25rem; }
+.tbl th button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+
+/* Resultado de jogo: a letra sempre aparece, a cor só reforça. */
+.res { display: inline-grid; place-items: center; width: 1.55rem; height: 1.55rem; border-radius: 5px; font-weight: 800; font-size: 0.78rem; font-stretch: 100%; color: #0b0d10; flex: none; }
+.res-V { background: var(--win); }
+.res-E { background: var(--draw); }
+.res-D { background: var(--loss); color: #fff; }
+.res-none { background: repeating-linear-gradient(135deg, transparent 0 3px, rgb(255 255 255 / 0.14) 3px 4px); border: 1px dashed var(--line-strong); color: var(--muted); }
+
+/* Dado que o acervo não tem: nunca um zero, sempre este traço. */
+.missing { color: var(--faint); border-bottom: 1px dotted var(--faint); cursor: help; text-decoration: none; }
+
+.chip { display: inline-flex; align-items: center; gap: 0.35rem; border: 1px solid var(--line-strong); border-radius: 999px; padding: 0.1rem 0.6rem; font-size: 0.8rem; font-weight: 600; white-space: nowrap; color: var(--muted); }
+.chip-accent { border-color: color-mix(in oklab, var(--accent) 60%, transparent); color: var(--accent); }
+.chip-win { border-color: color-mix(in oklab, var(--win) 60%, transparent); color: var(--win); }
+.chip-warn { border-color: color-mix(in oklab, var(--warn) 60%, transparent); color: var(--warn); }
+.chip-loss { border-color: color-mix(in oklab, var(--loss) 70%, transparent); color: #ff8a84; }
+.chip-info { border-color: color-mix(in oklab, var(--info) 60%, transparent); color: var(--info); }
+
+.seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }
+.seg button { all: unset; cursor: pointer; padding: 0.38rem 0.8rem; border-radius: 7px; font-weight: 600; font-size: 0.88rem; color: var(--muted); min-height: 1.6rem; display: inline-flex; align-items: center; }
+.seg button:hover { color: var(--text); }
+.seg button[aria-selected='true'] { background: var(--raised); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.nav-link { display: flex; align-items: center; gap: 0.7rem; padding: 0.55rem 0.75rem; border-radius: 9px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 0.93rem; white-space: nowrap; }
+.nav-link:hover { color: var(--text); background: var(--raised); }
+.nav-link[aria-current='page'] { color: var(--text); background: var(--raised); box-shadow: inset 3px 0 0 var(--accent); }
+
+.bar-track { background: rgb(255 255 255 / 0.07); border-radius: 4px; overflow: hidden; }
+.bar-fill { background: var(--accent); height: 100%; border-radius: 0 4px 4px 0; min-width: 2px; }
+/* Itens de grade não crescem além da coluna: tabelas largas rolam dentro do próprio cartão. */
+main .grid > * { min-width: 0; }
+/* Textos só para leitor de tela são posicionados; sem isto escapam da área de rolagem e alargam a página. */
+.overflow-x-auto { position: relative; }
+
+.tip { position: absolute; z-index: 20; pointer-events: none; background: #0a0c0f; border: 1px solid var(--line-strong); border-radius: 8px; padding: 0.4rem 0.6rem; font-size: 0.82rem; line-height: 1.35; white-space: nowrap; box-shadow: 0 8px 24px rgb(0 0 0 / 0.5); }
 }
 
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

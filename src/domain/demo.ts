@@ -1,105 +1,90 @@
-import type { Career, Player, Season } from './types'
-import { guessMapping, parseTable, rowsToPlayers } from './importer'
-import { nameKey, uid } from './format'
+import { emptyDb, type Career, type Database, type Row } from './model'
+import type { TableName } from './schema'
 
-// Carreira de exemplo para explorar o app antes de importar os seus dados.
-// Os números são aproximados e inventados para demonstração: não vêm do jogo.
-const SQUAD = `Nome;Idade;Posições;GER;Pot;Valor;Salário;Contrato;Situação;Jogos;Gols;Assistências;Nota;Moral
-Senne Lammens;24;GOL;80;86;28M;70K;2030;;46;0;0;7,05;4
-Altay Bayındır;28;GOL;76;77;6M;50K;2027;;8;0;0;6,70;3
-Tom Heaton;40;GOL;68;68;200K;20K;2027;;0;0;0;;3
-Diogo Dalot;27;LD LE;81;82;30M;110K;2028;;38;2;5;6,95;4
-Noussair Mazraoui;28;LD LE ZAG;81;81;26M;120K;2028;;30;0;3;6,90;3
-Patrick Dorgu;21;LE ME;78;86;30M;70K;2030;;33;1;4;6,80;4
-Luke Shaw;31;LE ZAG;79;79;10M;150K;2027;;19;0;1;6,75;3
-Matthijs de Ligt;27;ZAG;84;85;48M;190K;2029;;41;3;0;7,15;4
-Lisandro Martínez;28;ZAG LE;83;83;35M;160K;2027;;29;1;1;7,10;4
-Leny Yoro;20;ZAG;80;89;50M;110K;2029;;27;1;0;6,95;4
-Harry Maguire;33;ZAG;79;79;5M;150K;2027;;14;2;0;6,85;3
-Ayden Heaven;20;ZAG;72;84;8M;30K;2029;;4;0;0;6,60;3
-Manuel Ugarte;25;VOL MC;80;83;30M;120K;2029;;35;1;2;6,85;3
-Kobbie Mainoo;21;MC VOL;80;88;48M;80K;2027;;31;3;4;6,95;2
-Casemiro;34;VOL;80;80;5M;300K;2027;;34;4;2;6,90;3
-Bruno Fernandes;32;MEI MC;86;86;40M;250K;2027;;47;17;18;7,65;5
-Mason Mount;27;MEI MC;78;79;18M;200K;2028;;21;3;2;6,70;2
-Amad Diallo;24;PD MD MEI;82;86;50M;110K;2030;;40;9;11;7,20;4
-Bryan Mbeumo;27;PD ATA;84;84;62M;150K;2030;;43;16;8;7,30;4
-Matheus Cunha;27;PE MEI ATA;84;84;60M;150K;2030;;42;14;9;7,25;4
-Benjamin Šeško;23;ATA;82;88;68M;120K;2030;;44;24;4;7,20;4
-Joshua Zirkzee;25;ATA MEI;78;81;24M;100K;2029;;24;5;3;6,65;2
-Chido Obi;18;ATA;68;85;4M;8K;2029;Base;2;0;0;;3
-Shea Lacey;19;PD;66;83;3M;6K;2028;Base;0;0;0;;3
-Toby Collyer;22;VOL MC;70;78;5M;20K;2028;Emprestado fora;0;0;0;;3`
+// Carreira de TESTE: clube, jogadores e resultados inventados por um gerador fixo, para experimentar a
+// plataforma sem tocar num save real. Tudo aqui cita a fonte TESTE e a carreira nasce com origem "teste".
 
-// O que muda da primeira para a segunda temporada do exemplo.
-const GROWTH: Record<string, number> = {
-  'leny yoro': 3, 'patrick dorgu': 3, 'kobbie mainoo': 3, 'benjamin sesko': 2, 'amad diallo': 2, 'senne lammens': 2,
-  'ayden heaven': 4, 'chido obi': 5, 'shea lacey': 4, 'toby collyer': 3, 'bruno fernandes': -1, 'luke shaw': -2,
-  'manuel ugarte': 1, 'matthijs de ligt': 1, 'joshua zirkzee': -1,
-}
-const GONE = ['casemiro', 'tom heaton', 'harry maguire', 'mason mount']
-const SIGNINGS = `Nome;Idade;Posições;GER;Pot;Valor;Salário;Contrato
-Volante Exemplo;24;VOL MC;83;87;55M;130K;2032
-Ponta Exemplo;22;PE ME;80;87;42M;90K;2032`
-
-function parse(tsv: string, known?: Map<string, string>): Player[] {
-  const table = parseTable(tsv)
-  return rowsToPlayers(table, guessMapping(table.headers), known).players
+function rng(seed: number) {
+  return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
 }
 
-export function demoCareer(): Career {
-  const first = parse(SQUAD)
-  const known = new Map(first.map((p) => [nameKey(p.name), p.id]))
-  const second: Player[] = first
-    .filter((p) => !GONE.includes(nameKey(p.name)))
-    .map((p): Player => {
-      const d = GROWTH[nameKey(p.name)] ?? 0
-      const ovr = p.ovr + d
-      return {
-        ...p, age: p.age + 1, ovr, pot: Math.max(p.pot, ovr),
-        value: p.value != null ? Math.round(p.value * (1 + d * 0.12 - (p.age >= 30 ? 0.25 : 0))) : undefined,
-        contractEnd: nameKey(p.name) === 'kobbie mainoo' ? 2031 : p.contractEnd,
-        status: nameKey(p.name) === 'chido obi' || nameKey(p.name) === 'toby collyer' ? 'elenco' : p.status,
-        morale: 4, stats: undefined,
+const NOMES = ['Caio', 'Ravi', 'Téo', 'Davi', 'Ícaro', 'Noel', 'Benício', 'Otto', 'Luan', 'Yuri', 'Enzo', 'Gael', 'Tomás', 'Raul', 'Hugo', 'Iago', 'Ariel', 'Saulo', 'Dante', 'Levi', 'Nilo', 'Abel']
+const SOBRENOMES = ['Aurora', 'Bragança', 'Castelo', 'Duarte', 'Esteves', 'Farias', 'Galvão', 'Horta', 'Ibáñez', 'Jardim', 'Lemos', 'Moura', 'Nóbrega', 'Outeiro', 'Prado', 'Queiroz', 'Rangel', 'Sardinha', 'Teles', 'Uchoa', 'Viana', 'Xavier']
+const POSICOES = ['GL', 'GL', 'LD', 'LD', 'ZAG', 'ZAG', 'ZAG', 'ZAG', 'LE', 'LE', 'VOL', 'VOL', 'MC', 'MC', 'MEI', 'PD', 'PD', 'PE', 'PE', 'ATA', 'ATA', 'ATA']
+const RIVAIS = ['Boreal SC', 'Atlético Maré', 'Vila Farol', 'Serra Azul', 'Porto Lume', 'União Cerrado', 'Estrela do Vale', 'Litoral FC', 'Real Pinhal', 'Ferroviário Leste', 'Dínamo Planalto']
+const id = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_')
+
+export function demoCareer(now = new Date()): Career {
+  const rand = rng(20270)
+  const int = (a: number, b: number) => a + Math.floor(rand() * (b - a + 1))
+  const db: Database = emptyDb()
+  const add = (t: TableName, row: Row) => { db[t].push(row) }
+  const F = 'TESTE'
+
+  add('fontes', { fonte_id: F, descricao: 'Dados fabricados pelo gerador de teste da plataforma', localizador: 'src/domain/demo.ts', tipo: 'Dados de teste' })
+  add('clubes', { clube_id: 'aurora_fc', nome: 'Aurora FC', pais: 'Fictício', cor: '#0E8A7A', observacao: 'Clube inventado para teste.' })
+  add('treinadores', { treinador_id: 'treinador_teste', nome: 'Treinador de Teste', nome_no_jogo: null, observacao: null })
+  add('competicoes', { competicao_id: 'LT', nome: 'Liga de Teste', tipo: 'Liga', ambito: 'Nacional' })
+  add('competicoes', { competicao_id: 'CT', nome: 'Copa de Teste', tipo: 'Copa', ambito: 'Nacional' })
+
+  const jogadores = NOMES.map((n, i) => ({ jid: id(`${n} ${SOBRENOMES[i]}`), nome: `${n} ${SOBRENOMES[i]}`, pos: POSICOES[i], idade: int(18, 33), ovr: int(68, 84) }))
+  for (const j of jogadores) add('jogadores', { jogador_id: j.jid, nome: j.nome, posicao_principal: j.pos, posicoes_secundarias: j.pos === 'PD' ? 'MD' : j.pos === 'PE' ? 'ME' : j.pos === 'VOL' ? 'MC' : null, nacionalidade: null, observacao: null })
+
+  const seasons = [{ tid: '2030-31', nome: 'Temporada de teste 1', rodadas: 12, status: 'encerrada', saiu: 20, chegou: 21 }, { tid: '2031-32', nome: 'Temporada de teste 2', rodadas: 8, status: 'ativa', saiu: -1, chegou: -1 }]
+  let ev = 0
+  seasons.forEach((s, si) => {
+    const squad = jogadores.filter((_, i) => (si === 0 ? i < 21 : i !== s.saiu && i !== 20) || (si === 1 && i === 21))
+    const stats = new Map(squad.map((j) => [j.jid, { jogos: 0, gols: 0, assist: 0, ssg: 0 }]))
+    const tally = { j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0 }
+    const play = (pid: string, cid: string, fase: string, adversario: string, mando: string) => {
+      const gp = int(0, 4), gc = int(0, 2)
+      const res = gp > gc ? 'V' : gp < gc ? 'D' : 'E'
+      add('partidas', { partida_id: pid, temporada_id: s.tid, competicao_id: cid, rodada_fase: fase, data_save: null, adversario, mando, gols_pro: gp, gols_contra: gc, resultado: res, penaltis_pro: null, penaltis_contra: null, qualidade_placar: 'Registrado', fonte_id: F, observacao: null })
+      const onze = [squad[0], ...squad.slice(2).filter(() => rand() < 0.62).slice(0, 10)]
+      for (const j of onze) { const st = stats.get(j.jid)!; st.jogos++; if (gc === 0 && j.pos === 'GL') st.ssg++ }
+      const atacantes = onze.filter((j) => ['ATA', 'PD', 'PE', 'MEI', 'MC'].includes(j.pos))
+      for (let g = 0; g < gp && atacantes.length; g++) {
+        const autor = atacantes[Math.min(atacantes.length - 1, Math.floor(rand() * rand() * atacantes.length))]
+        const passe = atacantes[int(0, atacantes.length - 1)]
+        const minuto = int(3, 90)
+        stats.get(autor.jid)!.gols++
+        add('eventos', { evento_id: `EV${String(++ev).padStart(4, '0')}`, partida_id: pid, jogador_id: autor.jid, atleta_nome: autor.nome, lado: 'clube', tipo: 'Gol', minuto, quantidade: 1, fonte_id: F, observacao: null })
+        if (passe !== autor && rand() < 0.7) { stats.get(passe.jid)!.assist++; add('eventos', { evento_id: `EV${String(++ev).padStart(4, '0')}`, partida_id: pid, jogador_id: passe.jid, atleta_nome: passe.nome, lado: 'clube', tipo: 'Assistência', minuto, quantidade: 1, fonte_id: F, observacao: null }) }
       }
-    })
-    .concat(parse(SIGNINGS, known))
-
-  const now = new Date().toISOString()
-  const season = (label: string, endYear: number, players: Player[], extra: Partial<Season>): Season => ({
-    id: uid(), label, endYear, formation: '4-2-3-1', players, competitions: [], transfers: [], targets: [], ...extra,
+      for (let g = 0; g < gc; g++) add('eventos', { evento_id: `EV${String(++ev).padStart(4, '0')}`, partida_id: pid, jogador_id: null, atleta_nome: `Atacante do ${adversario}`, lado: 'adversario', tipo: 'Gol', minuto: int(3, 90), quantidade: 1, fonte_id: F, observacao: null })
+      if (rand() < 0.35) for (const j of onze) add('notas', { nota_id: `${pid}_${j.jid}`, partida_id: pid, jogador_id: j.jid, nota: Math.round((5.8 + rand() * 3.4) * 10) / 10, gols: null, assistencias: null, fonte_id: F, observacao: null })
+      return { gp, gc, res }
+    }
+    for (let r = 1; r <= s.rodadas; r++) {
+      const m = play(`${s.tid}_LT_${String(r).padStart(2, '0')}`, 'LT', `Rodada ${String(r).padStart(2, '0')}`, RIVAIS[(r - 1) % RIVAIS.length], r % 2 ? 'Casa' : 'Fora')
+      tally.j++; tally.gp += m.gp; tally.gc += m.gc; if (m.res === 'V') tally.v++; else if (m.res === 'E') tally.e++; else tally.d++
+      if (r % 4 === 0) add('boletins', { boletim_id: `${s.tid}_B${String(r / 4).padStart(2, '0')}`, temporada_id: s.tid, rodada: r, posicao: int(1, 6), pontos: tally.v * 3 + tally.e, vitorias: tally.v, empates: tally.e, derrotas: tally.d, gols_pro: tally.gp, gols_contra: tally.gc, fonte_id: F, observacao: null })
+    }
+    const pontos = tally.v * 3 + tally.e
+    add('campanhas', { campanha_id: `${s.tid}_LT`, temporada_id: s.tid, competicao_id: 'LT', recorte: 'Clube inteiro', jogos: tally.j, vitorias: tally.v, empates: tally.e, derrotas: tally.d, gols_pro: tally.gp, gols_contra: tally.gc, pontos, posicao: si === 0 ? 2 : null, resultado: si === 0 ? 'Vice' : 'Em andamento', titulo: 0, fonte_id: F, observacao: null })
+    if (si === 0) {
+      const cup = ['Quartas', 'Semifinal', 'Final'].map((fase, i) => play(`${s.tid}_CT_0${i + 1}`, 'CT', fase, RIVAIS[i + 4], i === 2 ? 'Neutro' : 'Casa'))
+      const c = cup.reduce((a, m) => ({ v: a.v + (m.res === 'V' ? 1 : 0), e: a.e + (m.res === 'E' ? 1 : 0), d: a.d + (m.res === 'D' ? 1 : 0), gp: a.gp + m.gp, gc: a.gc + m.gc }), { v: 0, e: 0, d: 0, gp: 0, gc: 0 })
+      add('campanhas', { campanha_id: `${s.tid}_CT`, temporada_id: s.tid, competicao_id: 'CT', recorte: 'Clube inteiro', jogos: 3, vitorias: c.v, empates: c.e, derrotas: c.d, gols_pro: c.gp, gols_contra: c.gc, pontos: null, posicao: null, resultado: 'Campeão', titulo: 1, fonte_id: F, observacao: 'Título fabricado para testar o museu.' })
+      ;[['Boreal SC', pontos + 3], ['Aurora FC', pontos], ['Atlético Maré', pontos - 2], ['Vila Farol', pontos - 5]].forEach(([clube, p], i) =>
+        add('classificacao', { classificacao_id: `${s.tid}_LT_0${i + 1}`, temporada_id: s.tid, competicao_id: 'LT', posicao: i + 1, clube, jogos: tally.j, vitorias: clube === 'Aurora FC' ? tally.v : null, empates: clube === 'Aurora FC' ? tally.e : null, derrotas: clube === 'Aurora FC' ? tally.d : null, gols_pro: clube === 'Aurora FC' ? tally.gp : null, gols_contra: clube === 'Aurora FC' ? tally.gc : null, pontos: p, fonte_id: F }))
+    }
+    add('temporadas', { temporada_id: s.tid, nome: s.nome, clube_id: 'aurora_fc', treinador_id: 'treinador_teste', status: s.status, recorte_gestao: si === 0 ? 'Temporada inteira' : `Até a rodada ${s.rodadas}`, j_gestao: null, v_gestao: null, e_gestao: null, d_gestao: null, gp_gestao: null, gc_gestao: null, fonte_id: F, observacao: 'Dados de teste.' })
+    for (const j of squad) {
+      const st = stats.get(j.jid)!
+      const ovr = j.ovr + (j.idade <= 23 ? si * int(1, 3) : j.idade >= 31 ? -si * int(0, 2) : 0)
+      add('elenco', { elenco_id: `${s.tid}_${j.jid}`, temporada_id: s.tid, jogador_id: j.jid, jogos: st.jogos, gols: st.gols, assistencias: st.assist, sem_sofrer_gols: j.pos === 'GL' ? st.ssg : null, camisa: jogadores.indexOf(j) + 1,
+        overall_base: ovr, overall_exibido: ovr, potencial: Math.max(ovr, Math.min(92, ovr + Math.max(0, 27 - j.idade))), idade: j.idade + si, valor_eur: Math.round((ovr - 60) ** 2 * 90_000 * (j.idade + si > 30 ? 0.4 : 1)), salario_eur: (ovr - 55) * 3_000, contrato_fim: 2032 + ((jogadores.indexOf(j) * 7) % 4),
+        recorte: 'Temporada inteira', situacao: null, fonte_id: F, observacao: null })
+    }
+    add('objetivos', { objetivo_id: `${s.tid}_O1`, temporada_id: s.tid, descricao: 'Terminar a liga entre os três primeiros', estado: si === 0 ? 'cumprido' : 'pendente', fonte_id: F, observacao: null })
+    add('objetivos', { objetivo_id: `${s.tid}_O2`, temporada_id: s.tid, descricao: 'Chegar à final da copa', estado: si === 0 ? 'cumprido' : 'pendente', fonte_id: F, observacao: null })
   })
-  return {
-    id: 'exemplo-' + uid(),
-    name: 'Exemplo: Manchester United',
-    club: 'Manchester United',
-    game: 'EA SPORTS FC 27',
-    currency: '€',
-    color: '#c8102e',
-    createdAt: now,
-    updatedAt: now,
-    seasons: [
-      season('2026/27', 2027, first, {
-        record: { w: 24, d: 8, l: 6, gf: 78, ga: 41 },
-        competitions: [
-          { id: uid(), name: 'Premier League', result: '3º lugar' },
-          { id: uid(), name: 'FA Cup', result: 'Semifinal' },
-          { id: uid(), name: 'Liga Europa', result: 'Campeão' },
-        ],
-        objectives: 'Classificar para a Champions League. Desenvolver dois jogadores da base.',
-        transferBudget: 120_000_000,
-      }),
-      season('2027/28', 2028, second, {
-        transfers: [
-          { id: uid(), dir: 'compra', name: 'Volante Exemplo', pos: 'CDM', age: 24, ovr: 83, fee: 58_000_000, sellOn: 10, terms: '3 parcelas + bônus por 20 jogos', window: 'verao' },
-          { id: uid(), dir: 'compra', name: 'Ponta Exemplo', pos: 'LW', age: 22, ovr: 80, fee: 40_000_000, window: 'verao' },
-          { id: uid(), dir: 'venda', name: 'Mason Mount', pos: 'CAM', age: 28, ovr: 78, fee: 20_000_000, window: 'verao' },
-        ],
-        targets: [
-          { id: uid(), name: 'Lateral Exemplo', age: 23, positions: ['LB'], ovr: 82, pot: 86, club: 'Clube X', value: 38_000_000 },
-        ],
-        transferBudget: 90_000_000,
-      }),
-    ],
-  }
+  add('transferencias', { transferencia_id: 'TR001', temporada_acordo: '2031-32', temporada_chegada: '2031-32', jogador_id: jogadores[21].jid, tipo: 'Compra', origem: 'Litoral FC', destino: 'Aurora FC', taxa_eur: 18_500_000, contrapartida: null, data_save: '2031-07-10', fonte_id: F, observacao: null })
+  add('transferencias', { transferencia_id: 'TR002', temporada_acordo: '2031-32', temporada_chegada: null, jogador_id: jogadores[20].jid, tipo: 'Venda', origem: 'Aurora FC', destino: 'Serra Azul', taxa_eur: 9_000_000, contrapartida: null, data_save: '2031-07-22', fonte_id: F, observacao: null })
+  add('lesoes', { lesao_id: 'L001', temporada_id: '2030-31', jogador_id: jogadores[19].jid, competicao_id: 'LT', adversario: 'Vila Farol', tipo_lesao: 'Tornozelo', dias_previstos: 14, minuto: 61, fonte_id: F, observacao: null })
+  add('lesoes', { lesao_id: 'L002', temporada_id: '2031-32', jogador_id: jogadores[14].jid, competicao_id: 'LT', adversario: 'Boreal SC', tipo_lesao: 'Coxa', dias_previstos: 21, minuto: 33, fonte_id: F, observacao: null })
+  add('premios', { premio_id: 'PR001', temporada_id: '2030-31', competicao_id: 'CT', jogador_id: jogadores[19].jid, premio: 'Artilheiro da copa', valor: null, natureza: 'Ranking do jogo', fonte_id: F, observacao: null })
+  const iso = now.toISOString()
+  return { id: 'teste-aurora', nome: 'Carreira de teste · Aurora FC', jogo: 'EA SPORTS FC 27', origem: 'teste', descricao: 'Clube e números inventados para experimentar a plataforma. Nada aqui vem de um save.', criadaEm: iso, atualizadaEm: iso, db, log: [{ em: iso, acao: 'criação', detalhe: 'Carreira de teste gerada pela plataforma.' }] }
 }
