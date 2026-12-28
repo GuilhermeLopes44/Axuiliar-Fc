@@ -9,6 +9,8 @@ import { Market } from './pages/Market'
 import { Evolution } from './pages/Evolution'
 import { SeasonPage } from './pages/SeasonPage'
 import { Guide } from './pages/Guide'
+import { ConfirmHost } from './components/confirm'
+import { startCloud } from './cloud'
 
 const PAGES = [
   ['painel', 'Painel'], ['elenco', 'Elenco'], ['posicoes', 'Posições'], ['mercado', 'Mercado'],
@@ -26,6 +28,8 @@ export function App() {
   const season = useSeason()
   const { selectCareer, selectSeason } = useStore()
   const [page, setPage] = useState<PageId>(fromHash)
+
+  useEffect(() => { void startCloud() }, [])
 
   useEffect(() => {
     const onHash = () => setPage(fromHash())
@@ -75,6 +79,7 @@ export function App() {
           {page === 'guia' && <Guide />}
         </div>
       </main>
+      <ConfirmHost />
     </div>
   )
 }

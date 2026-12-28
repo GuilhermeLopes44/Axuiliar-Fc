@@ -7,6 +7,7 @@ import { knownPlayers, useStore } from '../store'
 import { Empty, Positions } from '../components/ui'
 import { PlayerForm, STATUS_NAME } from '../components/PlayerForm'
 import { ImportDialog } from '../components/ImportDialog'
+import { ask } from '../components/confirm'
 
 type SortKey = 'name' | 'pos' | 'age' | 'ovr' | 'pot' | 'value' | 'wage' | 'contract' | 'apps' | 'goals' | 'assists' | 'rating'
 const LINE_ORDER: Record<Line, number> = { GOL: 0, DEF: 1, MEI: 2, ATA: 3 }
@@ -129,7 +130,7 @@ export function Squad({ career, season, analysis }: { career: Career; season: Se
           player={editing === 'new' ? undefined : editing}
           onClose={() => setEditing(undefined)}
           onSave={(p) => { savePlayer(p); setEditing(undefined) }}
-          onDelete={editing === 'new' ? undefined : () => { if (confirm(`Remover ${editing.name} desta temporada?`)) { removePlayer(editing.id); setEditing(undefined) } }}
+          onDelete={editing === 'new' ? undefined : async () => { if (await ask(`Remover ${editing.name} desta temporada?`, 'Remover')) { removePlayer(editing.id); setEditing(undefined) } }}
         />
       )}
       {importing && (

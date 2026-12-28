@@ -4,7 +4,8 @@ import { FORMATION_NAMES } from '../domain/formations'
 import { money, uid } from '../domain/format'
 import { nextLabel, useStore } from '../store'
 import { Card, Field, NumInput } from '../components/ui'
-import { download } from './Home'
+import { exportCareer } from './Home'
+import { ask } from '../components/confirm'
 
 export function SeasonPage({ career, season }: { career: Career; season: Season }) {
   const { updateSeason, updateCareer, addSeason, deleteSeason } = useStore()
@@ -86,9 +87,9 @@ export function SeasonPage({ career, season }: { career: Career; season: Season 
           </Field>
         </div>
         <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-4">
-          <button className="btn" onClick={() => download(`${career.name}.json`, career)}>Exportar carreira</button>
+          <button className="btn" onClick={() => exportCareer(career)}>Exportar carreira</button>
           {career.seasons.length > 1 && (
-            <button className="btn btn-ghost btn-danger" onClick={() => confirm(`Excluir a temporada ${season.label} e todo o elenco dela?`) && deleteSeason(season.id)}>Excluir a temporada {season.label}</button>
+            <button className="btn btn-ghost btn-danger" onClick={async () => (await ask(`Excluir a temporada ${season.label} e todo o elenco dela?`, 'Excluir')) && deleteSeason(season.id)}>Excluir a temporada {season.label}</button>
           )}
         </div>
       </Card>

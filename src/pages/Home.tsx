@@ -1,22 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import type { Career } from '../domain/types'
+import { normalizeCareer } from '../domain/normalize'
+import { saveFile } from '../platform'
+import { useCloudStatus, type CloudStatus } from '../cloud'
+import { ask, ConfirmHost } from '../components/confirm'
 import { demoCareer } from '../domain/demo'
 import { Field, Modal } from '../components/ui'
 
 interface RepoEntry { file: string; name: string; club: string; updatedAt?: string }
 
-export function download(name: string, data: unknown) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  a.click()
-  URL.revokeObjectURL(url)
-}
+/** Entrega a carreira como arquivo .json. */
+export const exportCareer = (c: Career) => saveFile(`${c.name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'carreira'}.json`, JSON.stringify(c, null, 2))
 
-const isCareer = (x: unknown): x is Career =>
-  !!x && typeof x === 'object' && typeof (x as Career).id === 'string' && Array.isArray((x as Career).seasons)
+const WHERE: Record<CloudStatus, string> = {
+  conta: 'Os dados ficam salvos na sua conta do Claude e aparecem em qualquer aparelho em que você abrir esta página.',
+  conectando: 'Buscando os dados salvos na sua conta do Claude…',
+  falhou: 'Não consegui falar com a sua conta do Claude agora. O que você fizer fica salvo neste navegador; recarregue a página para tentar de novo.',
+  navegador: 'Os dados ficam salvos neste navegador. Use Exportar para guardar uma cópia ou levar a carreira para outro aparelho.',
+}
 
 export function Home() {
   const { careers, selectCareer, deleteCareer, importCareer, createCareer } = useStore()
@@ -30,9 +32,11 @@ export function Home() {
     fetch('./careers/index.json').then((r) => (r.ok ? r.json() : [])).then((x) => Array.isArray(x) && setRepo(x)).catch(() => {})
   }, [])
 
-  const load = (c: unknown) => {
-    if (!isCareer(c)) { setError('Esse arquivo não é uma carreira do Auxiliar FC.'); return }
-    if (careers.some((x) => x.id === c.id) && !confirm(`Já existe "${c.name}" neste navegador. Substituir pela versão do arquivo?`)) return
+  const cloud = useCloudStatus()
+  const load = async (raw: unknown) => {
+    const c = normalizeCareer(raw)
+    if (!c) { setError('Esse arquivo não é uma carreira do Auxiliar FC.'); return }
+    if (careers.some((x) => x.id === c.id) && !(await ask(`Já existe "${c.name}" aqui. Substituir pela versão do arquivo?`, 'Substituir'))) return
     setError('')
     importCareer(c)
   }
@@ -53,7 +57,7 @@ export function Home() {
           onChange={async (e) => {
             const f = e.target.files?.[0]
             if (!f) return
-            try { load(JSON.parse(await f.text())) } catch { setError('Não consegui ler o arquivo. Ele precisa ser o .json exportado pelo app.') }
+            try { await load(JSON.parse(await f.text())) } catch { setError('Não consegui ler o arquivo. Ele precisa ser o .json exportado pelo app.') }
             e.target.value = ''
           }}
         />
@@ -73,8 +77,8 @@ export function Home() {
                 <p className="text-sm text-mute">{c.club}, {c.game}. {c.seasons.length} temporada{c.seasons.length === 1 ? '' : 's'} ({c.seasons.map((s) => s.label).join(', ')})</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button className="btn btn-primary" onClick={() => selectCareer(c.id)}>Abrir</button>
-                  <button className="btn" onClick={() => download(`${c.name}.json`, c)}>Exportar</button>
-                  <button className="btn btn-ghost btn-danger" onClick={() => confirm(`Excluir "${c.name}" deste navegador? Exporte antes se quiser guardar.`) && deleteCareer(c.id)}>Excluir</button>
+                  <button className="btn" onClick={() => exportCareer(c)}>Exportar</button>
+                  <button className="btn btn-ghost btn-danger" onClick={async () => (await ask(`Excluir "${c.name}" com todas as temporadas? Exporte antes se quiser guardar uma cópia.`, 'Excluir')) && deleteCareer(c.id)}>Excluir</button>
                 </div>
               </div>
             </li>
@@ -101,8 +105,9 @@ export function Home() {
       )}
 
       <p className="mt-10 max-w-2xl text-sm text-mute">
-        Os dados ficam salvos neste navegador. Use Exportar para guardar uma cópia ou levar a carreira para outro aparelho.
+        {WHERE[cloud]}
       </p>
+      <ConfirmHost />
 
       {creating && <NewCareer onClose={() => setCreating(false)} onCreate={(v) => { createCareer(v); setCreating(false) }} />}
     </main>
