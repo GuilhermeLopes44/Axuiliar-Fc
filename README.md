@@ -11,7 +11,7 @@ dados em `public/careers/`. Nenhum clube está fixado no código: o Manchester U
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 69 testes de integridade, importação e planejador
+npm test           # 70 testes de integridade, importação e planejador
 npm run build      # typecheck + pacote em dist/
 ```
 
@@ -98,13 +98,16 @@ Regras que valem em todo o código:
 | Script SQL | não | sim |
 | Backup completo (`auxiliar-fc/backup`, todas as carreiras) | sim | sim |
 
+Dentro do Claude, o SQLite e o script SQL são baixados em um `.zip`, porque ele só salva extensões de uma lista
+fixa; o ZIP com o banco pode ser importado direto.
+
 A importação tem dois passos: o arquivo vira um plano (o que entra, o que muda, o que é recusado e por quê) e
 só depois é aplicado. Antes de aplicar, substituir, restaurar ou excluir, o estado anterior vira um ponto de
 restauração (os 6 mais recentes, no navegador).
 
 ## Testes
 
-`npm test` roda 69 testes:
+`npm test` roda 70 testes:
 
 - **Integridade** (`src/tests/integrity.test.ts`): o acervo carrega com as contagens originais (604 linhas),
   sem erro de integridade, com IDs e fontes preservados e vazios mantidos como vazios. Os números do PDF de

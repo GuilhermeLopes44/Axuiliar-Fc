@@ -160,6 +160,11 @@ export function kindOf(name: string, head: Uint8Array): FileKind | undefined {
 export async function readFile(name: string, bytes: Uint8Array, opts: { hint?: TableName; sql?: () => Promise<SqlJsStatic> } = {}): Promise<ReadResult & { kind: FileKind }> {
   const kind = kindOf(name, bytes)
   if (!kind) throw new Error('Formato não reconhecido. Use CSV, JSON, Excel (.xlsx), SQLite ou um .zip com CSVs.')
+  // Dentro do Claude o banco SQLite é baixado em um .zip: abre o banco que está lá dentro.
+  if (kind === 'zip') {
+    const inner = Object.entries(unzipSync(bytes, { filter: (f) => /\.(sqlite3?|db)$/i.test(f.name) && !f.name.includes('__MACOSX') }))[0]
+    if (inner) return readFile(inner[0], inner[1], opts)
+  }
   const text = () => new TextDecoder('utf-8').decode(bytes)
   if (kind === 'csv') return { ...readCsv(text(), name, opts.hint), kind }
   if (kind === 'json') return { ...readJson(text(), name, opts.hint), kind }

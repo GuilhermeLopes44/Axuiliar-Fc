@@ -5,6 +5,7 @@ import { emptyDb, shape, type Database } from '../domain/model'
 import { checkDb, errorsOf } from '../domain/integrity'
 import { planImport, type RawTables } from '../domain/importPlan'
 import { dependentsOf, newCareer, openSeason, seasonId, suggestId } from '../domain/career'
+import { packForClaude } from '../data/platform'
 import { kindOf, parseDelimited, readCsv, readFile, readJson, readSqlite, readXlsx, readZip } from '../data/readers'
 import { toBackup, toCsv, toCsvZip, toJson, toSql, toSqlite, toXlsx } from '../data/exporters'
 import { docsOf } from '../data/cloud'
@@ -64,6 +65,16 @@ describe('ida e volta: exportar e importar devolve o mesmo banco', () => {
     const read = readJson(toBackup([career, { ...career, id: 'c2', origem: 'teste' }]))
     expect(read.backup?.length).toBe(2)
     expect((read.backup as { origem: string }[]).map((c) => c.origem)).toEqual(['save', 'teste'])
+  })
+
+  it('SQLite baixado no Claude vai em um .zip e volta idêntico', async () => {
+    const packed = packForClaude('carreira.sqlite', toSqlite(SQL, db))
+    expect(packed.filename).toBe('carreira.sqlite.zip')
+    const r = await readFile(packed.filename, packed.data as Uint8Array, { sql: async () => SQL })
+    expect(r.kind).toBe('sqlite')
+    same(r.tables)
+    expect(packForClaude('carreira.sql', 'SELECT 1').filename).toBe('carreira.sql.zip')
+    expect(packForClaude('carreira.json', '{}')).toEqual({ filename: 'carreira.json', data: '{}' })
   })
 
   it('readFile escolhe o leitor pelo conteúdo, não só pela extensão', async () => {
